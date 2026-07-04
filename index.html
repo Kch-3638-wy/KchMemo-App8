@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Memo App</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-container">
+
+<aside class="sidebar">
+    <button id="sidebarCloseBtn" class="sidebar-close-btn">✕</button>
+    <button id="newMemoBtn">+ 新規メモ</button>
+    <input type="text" id="searchInput" placeholder="検索...">
+
+    <div class="filter-container">
+        <select id="sortSelect">
+            <option value="updated">更新順</option>
+            <option value="created">作成順</option>
+            <option value="title">タイトル順</option>
+        </select>
+
+        <select id="categoryFilter">
+            <option value="all">すべて表示</option>
+        </select>
+
+        <button id="manageCatsBtn">⚙️</button>
+    </div>
+
+    <div id="memoList"></div>
+
+    <button id="trashBtn">🗑 ゴミ箱</button>
+
+    <div class="theme-selector-container">
+        <button id="helpBtn" class="help-btn">？</button>
+        <select id="themeSelect">
+            <option value="light">ライト</option>
+            <option value="dark">ダーク</option>
+            <option value="modern">モダン</option>
+            <option value="city-day">街</option>
+        </select>
+    </div>
+</aside>
+
+<main class="editor">
+    <div class="editor-header">
+        <button id="mobileBackBtn">← 一覧</button>
+        <input type="text" id="memoTitle" placeholder="タイトル" disabled>
+
+        <button id="wrapAnkiBtn" class="anki-btn" disabled>[ ] 暗記追加</button>
+        <button id="ankiModeBtn" class="anki-btn" disabled>暗記モード</button>
+
+        <!-- テストグループ -->
+        <div class="header-dropdown" id="testDropdown">
+            <button class="anki-btn header-dropdown-toggle" id="testMenuBtn" disabled>テスト ▾</button>
+            <div class="header-dropdown-menu" id="testDropdownMenu">
+                <button id="ankiTestBtn">📝 通常テスト</button>
+                <button id="nigateTestBtn">🔥 苦手テスト</button>
+            </div>
+        </div>
+
+        <!-- その他機能グループ -->
+        <div class="header-dropdown" id="otherDropdown">
+            <button class="action-btn header-dropdown-toggle" id="otherMenuBtn" disabled>その他機能 ▾</button>
+            <div class="header-dropdown-menu" id="otherDropdownMenu">
+                <button id="addImageBtn">📷 画像追加</button>
+                <button id="translateBtn">🌐 翻訳</button>
+                <button id="ruledLineBtn">≡　罫線</button>
+            </div>
+        </div>
+        <input type="file" id="imageFileInput" accept="image/*" multiple style="display:none;">
+
+        <button id="historyBtn" class="action-btn" disabled>🕐 履歴</button>
+
+        <span id="saveIndicator" class="save-indicator"></span>
+
+        <select id="memoCategory" disabled></select>
+
+        <div class="size-container">
+            <span>A</span>
+            <input type="range" id="fontSizeSlider" min="10" max="40" value="16">
+            <span>A</span>
+        </div>
+    </div>
+
+    <div class="body-container">
+        <div id="imageArea" class="image-area"></div>
+        <textarea id="memoBody" placeholder="メモを入力..." disabled></textarea>
+        <div id="ankiPreview" class="anki-preview-area" hidden></div>
+    </div>
+
+    <div id="charCounter">0 文字</div>
+</main>
+
+</div>
+
+<!-- カテゴリ管理モーダル -->
+<div id="customModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>カテゴリ管理</h3>
+        <div class="modal-input-group">
+            <input type="text" id="newCatInput" placeholder="新しいカテゴリ名">
+            <button id="addCatBtn">追加</button>
+        </div>
+        <div id="modalCatList"></div>
+        <button id="closeModalBtn">閉じる</button>
+    </div>
+</div>
+
+<!-- ヘルプモーダル -->
+<div id="helpModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>使い方</h3>
+        <p>＜１-１＞テキストを選択して｛[ ] 暗記追加｝を押すと暗記登録できます</p>
+        <p>＜１-２＞直接単語に [[]]を挟んでも登録できます</p>
+        <p>＜２-１＞「暗記モード」で穴埋め表示になります</p>
+        <p>＜２-２＞穴埋め部分をクリックすると答えが表示されます</p>
+        <p>＜３＞「テスト」でランダム出題テストができます</p>
+        <p>＜４＞メモにカーソルを合わせるとピン止めマークが出ます</p>
+        <button id="closeHelpBtn">閉じる</button>
+    </div>
+</div>
+
+<!-- ゴミ箱モーダル -->
+<div id="trashModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>ゴミ箱</h3>
+        <div id="trashList"></div>
+        <button id="closeTrashBtn">閉じる</button>
+    </div>
+</div>
+
+<!-- テストモーダル -->
+<div id="ankiTestModal" class="modal-overlay">
+    <div class="modal-content test-modal-content">
+        <h3>暗記テスト</h3>
+        <div id="testScoreBar" class="test-score-bar">
+            <span id="testProgress"></span>
+        </div>
+        <div id="testCard" class="test-card">
+            <!-- スクロール領域：本文テキスト -->
+            <div id="testContextScroll" class="test-context-scroll">
+                <div id="testContext" class="test-context"></div>
+            </div>
+            <!-- 固定ボトムバー：問題バッジ・答え・ボタン -->
+            <div class="test-bottom-bar">
+                <div id="testQuestion" class="test-question">___</div>
+                <div id="testAnswer" class="test-answer" hidden></div>
+                <button id="testRevealBtn" class="test-reveal-btn">答えを見る</button>
+                <div id="testJudgeArea" class="test-judge-area" hidden>
+                    <button id="testOkBtn" class="test-ok-btn">✓ わかった</button>
+                    <button id="testNgBtn" class="test-ng-btn">✗ もう一度</button>
+                </div>
+            </div>
+        </div>
+        <div id="testResult" class="test-result" hidden>
+            <p id="testResultText"></p>
+            <div id="testMissedList"></div>
+            <button id="testRetryBtn" class="test-retry-btn">もう一度</button>
+        </div>
+        <button id="closeTestBtn">閉じる</button>
+    </div>
+</div>
+
+<!-- 翻訳モーダル -->
+<div id="translateModal" class="modal-overlay">
+    <div class="modal-content translate-modal-content">
+        <h3>🌐 翻訳</h3>
+        <div class="translate-lang-row">
+            <select id="translateLangSelect">
+                <option value="ja|en">日本語 → 英語</option>
+                <option value="en|ja">英語 → 日本語</option>
+                <option value="zh|ja">中国語 → 日本語</option>
+                <option value="ko|ja">韓国語 → 日本語</option>
+                <option value="ja|zh">日本語 → 中国語</option>
+                <option value="ja|ko">日本語 → 韓国語</option>
+            </select>
+            <button id="doTranslateBtn" class="do-translate-btn">翻訳する</button>
+        </div>
+        <div class="translate-api-row">
+            <span id="myMemoryUsage" class="my-memory-usage"></span>
+        </div>
+        <div class="translate-body">
+            <div class="translate-panel">
+                <div class="translate-panel-label">原文</div>
+                <div id="translateOriginal" class="translate-text"></div>
+            </div>
+            <div class="translate-panel">
+                <div class="translate-panel-label">翻訳</div>
+                <div id="translateResult" class="translate-text">
+                    <span class="translate-placeholder">「翻訳する」を押してください</span>
+                </div>
+            </div>
+        </div>
+        <div class="translate-footer">
+            <button id="copyTranslateBtn">📋 コピー</button>
+            <button id="closeTranslateBtn">閉じる</button>
+        </div>
+    </div>
+</div>
+
+<!-- 変更履歴モーダル -->
+<div id="historyModal" class="modal-overlay">
+    <div class="modal-content history-modal-content">
+        <h3>🕐 変更履歴</h3>
+        <div id="historyList" class="history-list"></div>
+        <button id="closeHistoryBtn">閉じる</button>
+    </div>
+</div>
+
+<div id="imageOverlay">
+    <img id="imageOverlayImg" src="" alt="">
+</div>
+
+<div id="saveToast" class="save-toast">保存しました</div>
+
+<script src="script.js"></script>
+<div id="pomodoroContainer" class="pomodoro-container">
+    <button id="pomodoroBtn" class="pomodoro-btn" title="タイマー">⏱️ <span id="pomodoroTimerDisplay">0:00</span></button>
+    <div id="pomodoroMenu" class="pomodoro-menu hidden">
+        <!-- タブ切り替え -->
+        <div class="timer-tabs">
+            <button class="timer-tab active" data-tab="stopwatch">⏱ ストップウォッチ</button>
+            <button class="timer-tab" data-tab="pomodoro">🍅 ポモドーロ</button>
+        </div>
+
+        <!-- ストップウォッチパネル -->
+        <div class="timer-panel" id="swPanel">
+            <div class="pomodoro-status" id="swStatus">停止中</div>
+            <div class="pomodoro-controls">
+                <button id="swStartBtn">スタート</button>
+                <button id="swResetBtn">リセット</button>
+            </div>
+        </div>
+
+        <!-- ポモドーロパネル -->
+        <div class="timer-panel hidden" id="pomoPanel">
+            <div class="pomodoro-status" id="pomodoroStatus">作業中 (1/4)</div>
+            <div class="pomodoro-controls">
+                <button id="pomodoroStartBtn">スタート</button>
+                <button id="pomodoroResetBtn">リセット</button>
+            </div>
+            <div class="pomodoro-modes">
+                <button data-mode="work" class="active">作業 (25分)</button>
+                <button data-mode="short">短休憩 (5分)</button>
+                <button data-mode="long">長休憩 (15分)</button>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
